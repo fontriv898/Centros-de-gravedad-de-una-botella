@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Herramienta de Análisis de Centros de Gravedad para contenedores de líquidos.">
+    <title>Estudio de los centros de gravedad en una botella</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#0b1120',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+
+        /* Glass Panel Styling */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Custom Input Styling */
+        input[type="number"], select {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid #334155;
+            transition: all 0.2s;
+            color: #f8fafc;
+        }
+        input[type="number"]:focus, select:focus {
+            border-color: #38bdf8;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+        
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 4px;
+            outline: none;
+            transition: background 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        
+        /* Ensure no layout breaking on mobile */
+        @media (max-width: 1024px) {
+            body { height: auto !important; overflow: auto !important;}
+            main { display: flex !important; flex-direction: column !important; min-height: 200vh !important; }
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen overflow-hidden p-3 flex flex-col font-sans selection:bg-sky-500 selection:text-white box-border">
+
+    <!-- Header -->
+    <header class="flex-shrink-0 flex items-center mb-3 px-2">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-sky-300 to-blue-400">Estudio de los centros de gravedad en una botella</h1>
+                <p class="text-slate-400 text-xs font-medium">Análisis de Distribución de Masas (Estática 2D)</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 min-h-0 grid grid-cols-12 gap-3 pb-2">
+        
+        <!-- Left Panel: Configurations (span 3) -->
+        <div class="col-span-12 lg:col-span-3 glass-panel rounded-xl p-4 overflow-y-auto flex flex-col gap-5">
+            
+            <div class="space-y-5 flex-1 text-sm">
+                <!-- Geometry -->
+                <div>
+                    <h3 class="text-sky-400 font-semibold mb-2 flex items-center gap-1.5 border-b border-slate-700/50 pb-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path></svg>
+                        Geometría del Contenedor
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Altura (cm)</label>
+                            <input type="number" id="inHeight" value="25.0" min="1" step="0.5" class="w-full rounded outline-none px-2.5 py-1.5">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Diámetro (cm)</label>
+                            <input type="number" id="inDiameter" value="7.0" min="0.1" step="0.1" class="w-full rounded outline-none px-2.5 py-1.5">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty Bottle Properties -->
+                <div>
+                    <h3 class="text-red-400 font-semibold mb-2 flex items-center gap-1.5 border-b border-slate-700/50 pb-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+                        Botella Vacía
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Peso (g)</label>
+                            <input type="number" id="inEmptyWeight" value="200" min="0" step="1" class="w-full rounded outline-none px-2.5 py-1.5">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">CoG Inicial (cm)</label>
+                            <input type="number" id="inEmptyCoG" value="12.5" min="0" step="0.1" class="w-full rounded outline-none px-2.5 py-1.5">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Liquid Properties -->
+                <div>
+                    <h3 class="text-blue-400 font-semibold mb-2 flex items-center gap-1.5 border-b border-slate-700/50 pb-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        Fluido Interior
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Perfil de Densidad</label>
+                            <select id="inLiquidType" class="w-full rounded outline-none px-2.5 py-1.5 cursor-pointer">
+                                <option value="1.00">Agua (~1.00 g/cm³)</option>
+                                <option value="0.92">Aceite de Oliva (~0.92 g/cm³)</option>
+                                <option value="1.42">Miel (~1.42 g/cm³)</option>
+                                <option value="0.79">Alcohol Etílico (~0.79 g/cm³)</option>
+                                <option value="custom">Personalizado...</option>
+                            </select>
+                        </div>
+                        <div id="customDensityWrapper" class="hidden">
+                            <label class="text-xs text-slate-400 block mb-1">Densidad Personalizada (g/cm³)</label>
+                            <input type="number" id="inCustomDensity" value="1.00" min="0.01" step="0.01" class="w-full rounded outline-none px-2.5 py-1.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Panel: VIZ & Results (span 4) -->
+        <div class="col-span-12 lg:col-span-4 flex flex-col gap-3 min-h-0">
+            
+            <!-- Output Stats Cards -->
+            <div class="grid grid-cols-3 gap-2 flex-shrink-0">
+                <div class="glass-panel p-2 rounded-xl flex flex-col justify-center text-center">
+                    <span class="text-[10px] md:text-xs text-slate-400 uppercase tracking-wider">Masa Liq.</span>
+                    <div class="text-base md:text-lg font-bold text-blue-400 leading-tight mt-0.5"><span id="outLiquidMass">0</span> <span class="text-xs font-normal text-slate-500">g</span></div>
+                </div>
+                <div class="glass-panel p-2 rounded-xl flex flex-col justify-center text-center">
+                    <span class="text-[10px] md:text-xs text-slate-400 uppercase tracking-wider">Masa Tot.</span>
+                    <div class="text-base md:text-lg font-bold text-slate-100 leading-tight mt-0.5"><span id="outTotalMass">0</span> <span class="text-xs font-normal text-slate-500">g</span></div>
+                </div>
+                <div class="glass-panel p-2 rounded-xl border-b-2 border-emerald-500/50 flex flex-col justify-center text-center">
+                    <span class="text-[10px] md:text-xs text-slate-400 uppercase tracking-wider">CoG Total</span>
+                    <div class="text-base md:text-lg font-bold text-emerald-400 leading-tight mt-0.5"><span id="outTotalCoG">0.00</span> <span class="text-xs font-normal text-slate-500">cm</span></div>
+                </div>
+            </div>
+
+            <!-- Canvas Visualization -->
+            <div class="glass-panel rounded-xl p-3 flex-1 flex flex-col min-h-0">
+                <!-- Slider -->
+                <div class="mb-3 bg-slate-800/80 p-2 rounded-lg border border-slate-700 flex-shrink-0">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-medium text-slate-300">Nivel de llenado</label>
+                        <div class="text-sky-400 font-bold text-sm"><span id="lblFillLevel">0.0</span> cm</div>
+                    </div>
+                    <input type="range" id="slFillLevel" min="0" max="25" step="0.1" value="12.5" class="w-full h-1.5">
+                </div>
+                
+                <!-- Display Canvas -->
+                <div class="flex-1 relative bg-slate-900 rounded-lg border border-slate-700/50 flex justify-center items-center min-h-0 overflow-hidden">
+                    <canvas id="visualizationCanvas" class="w-full h-full block"></canvas>
+
+                    <!-- Overlay Legend -->
+                    <div class="absolute top-2 right-2 md:top-3 md:right-3 bg-slate-800/90 p-2 md:p-2.5 rounded shadow border border-slate-700 text-[10px] md:text-xs">
+                        <div class="flex items-center gap-1.5 mb-1.5">
+                            <div class="w-3 h-3 rounded-full bg-red-500 border border-white"></div>
+                            <span class="text-slate-200">CoG Botella Vacía</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mb-1.5">
+                            <div class="w-3 h-3 rounded-full bg-blue-500 border border-white"></div>
+                            <span class="text-slate-200">CoG Líquido</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-3 h-3 rounded-full bg-emerald-500 border border-white"></div>
+                            <span class="text-slate-200">CoG Combinado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Chart (span 5) -->
+        <div class="col-span-12 lg:col-span-5 glass-panel rounded-xl p-3 flex flex-col min-h-0">
+            <h3 class="text-sm font-semibold text-slate-200 mb-2 flex items-center gap-1.5 px-1 border-b border-slate-700/50 pb-2 flex-shrink-0">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                Evolución de CoG vs Nivel de Llenado
+            </h3>
+            <div class="flex-1 w-full bg-slate-900 rounded-lg border border-slate-700/50 p-2 min-h-0 relative">
+                <!-- Using a wrapper for chart instance is essential for responsivenes -->
+                <canvas id="cgChart"></canvas>
+            </div>
+            
+            <div class="mt-2.5 flex-shrink-0 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2.5 flex items-center gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <div>
+                    <h4 class="text-[11px] font-bold text-emerald-400 uppercase tracking-wide">Punto Óptimo de Estabilidad</h4>
+                    <p class="text-[11.5px] text-slate-300 mt-0.5" id="outOptimumNote">Llenado ideal: calculando...</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Application Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // Elements
+            const canvas = document.getElementById('visualizationCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            const inputs = {
+                h: document.getElementById('inHeight'),
+                d: document.getElementById('inDiameter'),
+                ew: document.getElementById('inEmptyWeight'),
+                ecog: document.getElementById('inEmptyCoG'),
+                lType: document.getElementById('inLiquidType'),
+                lCustom: document.getElementById('inCustomDensity'),
+                fill: document.getElementById('slFillLevel')
+            };
+
+            const labels = {
+                fill: document.getElementById('lblFillLevel'),
+                mLiq: document.getElementById('outLiquidMass'),
+                mTot: document.getElementById('outTotalMass'),
+                cTot: document.getElementById('outTotalCoG')
+            };
+
+            const wCustomDensity = document.getElementById('customDensityWrapper');
+
+            // Setup Chart.js
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Inter';
+            let cgChart = null;
+
+            function initChart() {
+                const ctxChart = document.getElementById('cgChart').getContext('2d');
+                cgChart = new Chart(ctxChart, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'CoG Total (Combinado)',
+                                data: [], // array of {x, y}
+                                borderColor: '#10b981', // Emerald
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                borderWidth: 3,
+                                fill: false,
+                                pointRadius: 0,
+                                pointHoverRadius: 4,
+                                tension: 0.3
+                            },
+                            {
+                                label: 'CoG Líquido (Dinámico)',
+                                data: [],
+                                borderColor: '#38bdf8', // Blue
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                fill: false,
+                                pointRadius: 0,
+                                tension: 0.1
+                            },
+                            {
+                                label: 'CoG Botella (Fijo)',
+                                data: [],
+                                borderColor: '#ef4444', // Red
+                                borderWidth: 2,
+                                borderDash: [3, 4],
+                                fill: false,
+                                pointRadius: 0,
+                                tension: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: { boxWidth: 12, usePointStyle: true, padding: 15, font: { size: 11 } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.parsed.y.toFixed(2)} cm`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                title: { display: true, text: 'Nivel de Líquido en Botella (cm)', color: '#cbd5e1', font: {size: 11} },
+                                min: 0,
+                                grid: { color: 'rgba(51, 65, 85, 0.4)', drawBorder: false },
+                                ticks: { font: {size: 10} }
+                            },
+                            y: {
+                                title: { display: true, text: 'Altura del CoG (cm desde base)', color: '#cbd5e1', font: {size: 11} },
+                                grid: { color: 'rgba(51, 65, 85, 0.4)', drawBorder: false },
+                                ticks: { font: {size: 10} }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Update custom density visibility
+            inputs.lType.addEventListener('change', () => {
+                if(inputs.lType.value === 'custom') {
+                    wCustomDensity.classList.remove('hidden');
+                } else {
+                    wCustomDensity.classList.add('hidden');
+                }
+                updateAll();
+            });
+
+            // Handle Resize
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    resizeCanvas();
+                    updateAll();
+                }, 100);
+            });
+
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                const dpr = window.devicePixelRatio || 1;
+                const rect = container.getBoundingClientRect();
+                
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                
+                ctx.scale(dpr, dpr);
+                canvas.style.width = `${rect.width}px`;
+                canvas.style.height = `${rect.height}px`;
+            }
+
+            function updateAll() {
+                const h = Math.max(0.1, parseFloat(inputs.h.value) || 0);
+                const d = Math.max(0.1, parseFloat(inputs.d.value) || 0);
+                const w = Math.max(0, parseFloat(inputs.ew.value) || 0);
+                const cgE = parseFloat(inputs.ecog.value) || 0;
+                
+                let rho = inputs.lType.value === 'custom' ? parseFloat(inputs.lCustom.value) : parseFloat(inputs.lType.value);
+                rho = Math.max(0.01, rho || 1.0);
+
+                // Slider limits
+                if (parseFloat(inputs.fill.max) !== h) {
+                    inputs.fill.max = h;
+                }
+                
+                let fillVal = parseFloat(inputs.fill.value) || 0;
+                if(fillVal > h) fillVal = h;
+                if(fillVal < 0) fillVal = 0;
+                inputs.fill.value = fillVal;
+                labels.fill.textContent = fillVal.toFixed(1);
+
+                const baseArea = Math.PI * Math.pow(d / 2, 2);
+                const liqMass = baseArea * fillVal * rho;
+                const liqCog = fillVal / 2;
+
+                const totMass = w + liqMass;
+                const totCog = totMass > 0 ? ((w * cgE) + (liqMass * liqCog)) / totMass : 0;
+
+                // Sync Labels
+                labels.mLiq.textContent = liqMass.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                labels.mTot.textContent = totMass.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                labels.cTot.textContent = totCog.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                // Calculate Mathematical Optimal Fill Level
+                const k = baseArea * rho;
+                let hOpt = 0;
+                let minCog = 0;
+                if (k > 0 && w > 0) {
+                    hOpt = (-w + Math.sqrt(w*w + 2*k*w*cgE)) / k;
+                    if (hOpt > h) hOpt = h;
+                    const mLiqOpt = k * hOpt;
+                    minCog = ((w * cgE) + (mLiqOpt * (hOpt / 2))) / (w + mLiqOpt);
+                } else {
+                    hOpt = 0;
+                    minCog = cgE;
+                }
+
+                document.getElementById('outOptimumNote').innerHTML = 
+                    `Nivel óptimo: <strong class="text-emerald-400 ml-1">${hOpt.toFixed(2)} cm</strong> <span class="text-slate-400 ml-2">(Minimiza el CoG a ${minCog.toFixed(2)} cm)</span>`;
+
+                // Render Canvas Viz
+                renderCanvas(h, d, fillVal, cgE, liqCog, totCog, w, liqMass, rho);
+                
+                // Render Chart
+                updateChartData(h, d, w, cgE, rho, fillVal, totCog);
+            }
+
+            function updateChartData(maxH, diam, wE, cgE, rho, currentFill, currentTotCog) {
+                if(!cgChart) return;
+                
+                const baseArea = Math.PI * Math.pow(diam / 2, 2);
+                
+                const dTotal = [];
+                const dLiq = [];
+                const dEmp = [];
+
+                const steps = 100;
+                for(let i=0; i<=steps; i++){
+                    const hLevel = (maxH / steps) * i;
+                    const mL = baseArea * hLevel * rho;
+                    const cL = hLevel / 2;
+                    const mT = wE + mL;
+                    const cT = mT > 0 ? ((wE * cgE) + (mL * cL)) / mT : 0;
+                    
+                    dTotal.push({x: hLevel, y: cT});
+                    dLiq.push({x: hLevel, y: cL});
+                    dEmp.push({x: hLevel, y: cgE});
+                }
+
+                cgChart.data.datasets[0].data = dTotal;
+                cgChart.data.datasets[1].data = dLiq;
+                cgChart.data.datasets[2].data = dEmp;
+                
+                // Add marker for current point
+                if (cgChart.data.datasets.length === 3) {
+                    cgChart.data.datasets.push({
+                        label: 'Posición Actual',
+                        data: [],
+                        backgroundColor: '#eab308', // Yellow
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        showLine: false,
+                        type: 'scatter'
+                    });
+                }
+                cgChart.data.datasets[3].data = [{x: currentFill, y: currentTotCog}];
+                
+                cgChart.options.scales.x.max = maxH;
+                cgChart.update('none'); // silent update prevents flicker
+            }
+
+            function renderCanvas(bottleH, bottleD, fillH, cogE, cogL, cogT, massE, massL, rho) {
+                const w = parseFloat(canvas.style.width);
+                const h = parseFloat(canvas.style.height);
+                ctx.clearRect(0, 0, w, h);
+
+                const marginY = 50;
+                const marginX = 60;
+                const drawW = w - marginX * 2;
+                const drawH = h - marginY * 2;
+
+                const scaleY = drawH / bottleH;
+                const minAllowedW = 40;
+                let visualW = Math.max(bottleD * scaleY, minAllowedW);
+                if (visualW > drawW * 0.7) visualW = drawW * 0.7; // clamp width
+                
+                const visualH = bottleH * scaleY;
+                const xCenter = w / 2;
+                const yBottom = h - marginY;
+                const xL = xCenter - (visualW / 2);
+                const xR = xCenter + (visualW / 2);
+
+                // Axis
+                ctx.beginPath();
+                ctx.moveTo(xL - 30, yBottom);
+                ctx.lineTo(xR + 30, yBottom);
+                ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
+
+                // Bottle 
+                ctx.beginPath();
+                ctx.moveTo(xL, yBottom);
+                ctx.lineTo(xL, yBottom - visualH);
+                ctx.lineTo(xR, yBottom - visualH);
+                ctx.lineTo(xR, yBottom);
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.05)';
+                ctx.fill();
+                ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+
+                // Liquid fill
+                if (fillH > 0) {
+                    const liqY = yBottom - (fillH * scaleY);
+                    
+                    let fillColor = 'rgba(56, 189, 248, 0.6)';
+                    let surfaceColor = '#38bdf8';
+                    if (inputs.lType.value === '0.92') { fillColor = 'rgba(234, 179, 8, 0.6)'; surfaceColor = '#facc15'; }
+                    if (inputs.lType.value === '1.42') { fillColor = 'rgba(217, 119, 6, 0.6)'; surfaceColor = '#f59e0b'; }
+
+                    ctx.beginPath();
+                    ctx.rect(xL + 1.5, liqY, visualW - 3, yBottom - liqY - 1.5);
+                    ctx.fillStyle = fillColor; ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(xL, liqY); ctx.lineTo(xR, liqY);
+                    ctx.strokeStyle = surfaceColor; ctx.lineWidth = 2; ctx.stroke();
+                }
+
+                // Function to draw fully colored, defined dots
+                const drawDot = (yVal, colorStr, labelStr, isLeft) => {
+                    const yPos = yBottom - (yVal * scaleY);
+                    if (yPos < -20 || yPos > h + 20) return;
+
+                    // Dash line indicator
+                    ctx.beginPath();
+                    ctx.setLineDash([4, 4]);
+                    ctx.moveTo(xL - 10, yPos);
+                    ctx.lineTo(xR + 10, yPos);
+                    ctx.strokeStyle = colorStr;
+                    ctx.lineWidth = 1;
+                    ctx.globalAlpha = 0.5;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.globalAlpha = 1.0;
+
+                    // The fully colored dot with solid border
+                    ctx.beginPath();
+                    ctx.arc(xCenter, yPos, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = colorStr;
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = '#ffffff'; // White ring outside to make it contrast
+                    ctx.stroke();
+
+                    // Text Label Box
+                    const tx = isLeft ? xL - 15 : xR + 15;
+                    ctx.font = '600 11px Inter';
+                    const tw = ctx.measureText(`${yVal.toFixed(2)} cm`).width;
+                    const bx = isLeft ? tx - tw - 10 : tx;
+                    
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                    ctx.beginPath(); ctx.roundRect(bx, yPos - 11, tw + 10, 22, 4); ctx.fill();
+                    
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.textAlign = isLeft ? 'right' : 'left';
+                    ctx.fillText(`${yVal.toFixed(2)} cm`, isLeft ? tx - 5 : tx + 5, yPos + 4);
+                };
+
+                // Prioritize Draw Order
+                if (massE > 0) drawDot(cogE, '#ef4444', 'Vacío', true);
+                if (massL > 0) drawDot(cogL, '#3b82f6', 'Líquido', false);
+                drawDot(cogT, '#10b981', 'Total', true);
+            }
+
+            // Init Pipeline
+            initChart();
+            Object.values(inputs).forEach(input => {
+                if(input) input.addEventListener('input', updateAll);
+            });
+            
+            setTimeout(() => {
+                resizeCanvas();
+                updateAll();
+            }, 50);
+
+        });
+    </script>
+</body>
+</html>
